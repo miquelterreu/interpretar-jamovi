@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="12 ejercicios interactivos para interpretar resultados de jamovi: una muestra, dos muestras, ANOVA y chi-cuadrado.">
+<title>Interpretar jamovi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: una columna de estudio (max 880px) con pestañas arriba; cada ejercicio es una hoja de resultados de jamovi seguida de pasos que se desbloquean. */
+:root{
+  --bg:#f4f6fa; --surface:#ffffff; --ink:#15203a; --muted:#5a6581; --line:#d7dde9; --soft:#eaeef5;
+  --accent:#0e7a70; --accent-soft:#d9f0ec; --ok:#167a3d; --ok-soft:#e1f3e7; --bad:#b3261e; --bad-soft:#fbe5e3; --warn:#9a5b00; --warn-soft:#fbefd9;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141c; --surface:#171e2a; --ink:#e7ecf4; --muted:#9ca8bd; --line:#2b3546; --soft:#1e2735;
+  --accent:#3cc9b8; --accent-soft:#16332f; --ok:#5ad38a; --ok-soft:#163225; --bad:#ff8a80; --bad-soft:#3a1a19; --warn:#f2b45a; --warn-soft:#352812; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f141c; --surface:#171e2a; --ink:#e7ecf4; --muted:#9ca8bd; --line:#2b3546; --soft:#1e2735;
+  --accent:#3cc9b8; --accent-soft:#16332f; --ok:#5ad38a; --ok-soft:#163225; --bad:#ff8a80; --bad-soft:#3a1a19; --warn:#f2b45a; --warn-soft:#352812; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+header h1{font-family:var(--f-display);font-weight:750;font-size:clamp(1.6rem,4vw,2.2rem);margin:0;letter-spacing:-.01em;text-wrap:balance}
+header{margin-bottom:1.2rem}
+header p{margin:.25rem 0 0;color:var(--muted)}
+.score{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+.pill{font-size:.78rem;font-weight:600;padding:.2rem .6rem;border-radius:99px;background:var(--soft);color:var(--muted);font-variant-numeric:tabular-nums}
+.pill b{color:var(--ink)}
+nav{display:flex;gap:.3rem;flex-wrap:wrap;margin:1.2rem 0 1rem;border-bottom:1px solid var(--line)}
+nav button{font:inherit;font-weight:600;font-size:.92rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:.55rem .7rem;cursor:pointer;margin-bottom:-1px}
+nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+nav button:focus-visible,.opt:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-family:var(--f-display);font-weight:650;font-size:1.35rem;margin:1.2rem 0 .4rem;text-wrap:balance}
+h3{font-size:1rem;margin:1rem 0 .3rem}
+.lead{color:var(--muted);margin:.2rem 0 1rem;max-width:65ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:.8rem 0}
+.steps5{display:grid;gap:.6rem;counter-reset:s}
+.s5{display:grid;grid-template-columns:2.2rem 1fr;gap:.7rem;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.8rem .9rem}
+.s5 .n{font-family:var(--f-display);font-weight:750;font-size:1.3rem;color:var(--accent);line-height:1.1}
+.s5 h4{margin:0 0 .2rem;font-size:1rem}
+.s5 p,.s5 ul{margin:.15rem 0;color:var(--ink)}
+.s5 ul{padding-left:1.1rem}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.6rem;margin:.6rem 0}
+.rule div{border-radius:8px;padding:.6rem .75rem;font-size:.92rem}
+.r-ok{background:var(--ok-soft)} .r-bad{background:var(--bad-soft)} .r-warn{background:var(--warn-soft)}
+.r-ok b{color:var(--ok)} .r-bad b{color:var(--bad)} .r-warn b{color:var(--warn)}
+.tbl{overflow-x:auto}
+table.plain{border-collapse:collapse;width:100%;font-size:.88rem}
+table.plain th,table.plain td{border-bottom:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}
+table.plain th{color:var(--muted);font-weight:600}
+/* jamovi */
+.jam{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.7rem .8rem .6rem;margin:.6rem 0;overflow-x:auto}
+.jam .jt{font-weight:600;font-size:.92rem;margin:0 0 .3rem}
+.jam table{border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums;min-width:100%}
+.jam thead th{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font-weight:600;padding:.25rem .6rem;text-align:right;white-space:nowrap}
+.jam thead th:first-child,.jam td.l{text-align:left}
+.jam td{padding:.2rem .6rem;text-align:right;white-space:nowrap}
+.jam tbody tr:last-child td{border-bottom:2px solid var(--ink)}
+.jam .note{font-size:.78rem;color:var(--muted);margin:.3rem 0 0}
+.jam .note i{font-style:italic}
+.enun{font-size:1rem;max-width:68ch}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:.1rem .45rem}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 .8rem}
+.chip{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:.25rem .65rem;cursor:pointer}
+.chip[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.chip.done::after{content:" ✓";color:var(--ok)}
+.step{border-top:1px dashed var(--line);padding-top:.8rem;margin-top:.8rem}
+.step .q{font-weight:600;margin:0 0 .45rem}
+.step .q small{font-weight:400;color:var(--muted)}
+.opts{display:grid;gap:.4rem}
+.opt{font:inherit;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:.5rem .7rem;cursor:pointer;line-height:1.4}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.why{margin:.5rem 0 0;padding:.55rem .7rem;border-radius:8px;font-size:.93rem}
+.why.ok{background:var(--ok-soft)} .why.ko{background:var(--bad-soft)}
+.why strong{display:block;margin-bottom:.1rem}
+.btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:.5rem .9rem;cursor:pointer;background:var(--accent);color:var(--surface)}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.8rem}
+.final{background:var(--accent-soft);border-radius:10px;padding:.8rem .9rem;margin-top:.8rem}
+.final blockquote{margin:.3rem 0 0;font-style:italic}
+.grid-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.4rem}
+.calc label{display:block;font-weight:600;margin:.6rem 0 .2rem;font-size:.93rem}
+.calc input,.calc select{font:inherit;font-family:var(--f-mono);border:1px solid var(--line);border-radius:6px;padding:.35rem .5rem;background:var(--surface);color:var(--ink);width:10rem;max-width:100%}
+.calc .data{font-family:var(--f-mono);background:var(--soft);border-radius:8px;padding:.55rem .7rem;font-size:.9rem;overflow-x:auto}
+.sol{background:var(--soft);border-radius:8px;padding:.6rem .8rem;margin-top:.7rem;font-size:.93rem}
+.sol code,.mono{font-family:var(--f-mono);font-size:.88em}
+.mark{font-weight:600;margin-left:.4rem}
+.mark.ok{color:var(--ok)} .mark.ko{color:var(--bad)}
+.flash{min-height:7rem}
+.small{font-size:.85rem;color:var(--muted)}
+@media (max-width:520px){ .s5{grid-template-columns:1.6rem 1fr} nav button{padding:.5rem .45rem;font-size:.86rem} }
+@media (prefers-reduced-motion:no-preference){ .step,.why{animation:in .18s ease-out} @keyframes in{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}} }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Interpretar jamovi</h1>
+  <p>12 ejercicios para practicar la lectura de resultados de jamovi: una muestra, dos muestras, ANOVA y χ². Cada paso se corrige al momento.</p>
+  <div class="score" id="score"></div>
+</header>
+
+
+
+
+<!-- ============ JAMOVI ============ -->
+<section id="t-jamovi">
+  <p class="lead">Son tablas como las del examen. Responde paso a paso: cada paso se corrige al momento y te explica por qué.</p>
+  <details class="card"><summary><b>Recordatorio: cómo leer cualquier tabla</b></summary>
+  <ol style="margin:.5rem 0 0;padding-left:1.2rem"><li><b>Tipo:</b> un grupo frente a un número → una muestra; dos grupos distintos → independientes; mismas personas antes/después → pareadas; 3 o más → ANOVA; dos variables cualitativas → χ².</li><li><b>Hipótesis:</b> H₀ con =; la nota “Hₐ …” bajo la tabla dice si H₁ es ≠, &gt; o &lt;.</li><li><b>Supuestos</b> (Shapiro, Levene, Mauchly): p &gt; 0,05 = se cumple. Levene p &lt; 0,05 → Welch (+ Games-Howell); si no → Student/Fisher (+ Tukey).</li><li><b>Decisión:</b> p de la prueba principal &lt; α → se rechaza H₀. Si el IC no contiene el valor de H₀, también.</li><li><b>Conclusión</b> en el contexto, con medias y p. Nunca “acepto H₀”.</li></ol></details>
+  <p style="display:none"></p>
+  <div class="chips" id="exlist"></div>
+  <div class="card" id="ex"></div>
+</section>
+
+
+</div>
+
+<script>
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const fmt=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const num=v=>{if(v==null)return NaN;v=String(v).trim().replace(/\s/g,'').replace(',','.');return v===''?NaN:Number(v)};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- marcador ---------- */
+const S=store.get('jamovi-score',{prueba:[0,0],jamovi:[0,0],calc:[0,0],defs:[0,0],done:{}});
+function tally(sec,ok){S[sec][1]++;if(ok)S[sec][0]++;store.set('jamovi-score',S);drawScore()}
+function drawScore(){
+  const L={jamovi:'Aciertos a la primera'};
+  $('#score').innerHTML=Object.keys(L).map(k=>`<span class="pill">${L[k]}: <b>${S[k][0]}/${S[k][1]}</b></span>`).join('')+`<button class="pill" style="border:0;cursor:pointer" id="reset">Reiniciar marcador</button>`;
+  $('#reset').onclick=()=>{for(const k of ['prueba','jamovi','calc','defs'])S[k]=[0,0];S.done={};store.set('jamovi-score',S);drawScore();drawExList()};
+}
+
+/* ---------- pestañas ---------- */
+function show(tab){return;  document.querySelectorAll('section[id^="t-"]').forEach(s=>s.hidden=s.id!=='t-'+tab);store.set('entrenador-tab',tab);window.scrollTo({top:0})}
+
+/* ---------- tabla jamovi ---------- */
+function jam(title,head,rows,note){
+  return `<div class="jam"><p class="jt">${title}</p><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i===0||(typeof c==='string'&&/^[A-Za-zÁÉÍÓÚáéíóúñ—–]/.test(c)&&i<2)?'l':''}">${c}</td>`).join('')}</tr>`).join('')
+  }</tbody></table>${note?`<p class="note"><i>Nota.</i> ${note}</p>`:''}</div>`}
+
+/* ---------- motor de preguntas ---------- */
+function stepQ(container,st,onDone,sec){
+  const d=document.createElement('div');d.className='step';
+  const order=shuffle(st.o.map((t,i)=>({t,i})));
+  d.innerHTML=`<p class="q">${st.q}</p><div class="opts">${order.map(o=>`<button class="opt" data-i="${o.i}">${o.t}</button>`).join('')}</div>`;
+  container.appendChild(d);
+  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,ok=i===st.a;
+    d.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===st.a)x.classList.add('right')});
+    if(!ok)b.classList.add('wrong');
+    const w=document.createElement('div');w.className='why '+(ok?'ok':'ko');
+    w.innerHTML=`<strong>${ok?'Correcto.':'No es esa.'}</strong>${st.w}`;d.appendChild(w);
+    if(sec)tally(sec,ok);onDone(ok);
+  });
+  return d;
+}
+
+/* ============ 2 · QUÉ PRUEBA ============ */
+const TESTS=['t de una muestra','z de una media (σ conocida)','z de una proporción','t muestras independientes','t muestras pareadas','z de dos proporciones / χ² 2×2','χ² de independencia','ANOVA de un factor','ANOVA de medidas repetidas'];
+const PQ=[
+ ['Una tienda online afirma que el gasto medio por pedido es 40 €. Se toman 50 pedidos (media 43,2 €, s = 9 €). ¿El gasto medio es distinto de 40 €?',0,'Un solo grupo comparado con un número (40 €), y es una <b>media</b> con s de la muestra → t de una muestra.'],
+ ['De 500 clientes encuestados, 230 están satisfechos. ¿Es la proporción de satisfechos menor del 50 %?',2,'Un grupo, “230 de 500” es una <b>proporción</b>, comparada con un valor (50 %) → z de una proporción.'],
+ ['Se miden las ventas de 20 tiendas antes y después de una campaña. ¿Han aumentado?',4,'Las <b>mismas</b> tiendas medidas dos veces → pareadas.'],
+ ['¿Gastan lo mismo, de media, los clientes hombres y las clientas mujeres? Muestra de 60 hombres y 60 mujeres.',3,'Dos grupos de personas distintas y una media → t de muestras independientes.'],
+ ['Se compara la valoración media (1–10) de 4 canales de publicidad. Cada consumidor ve un solo canal.',7,'Tres o más grupos independientes y una media → ANOVA de un factor.'],
+ ['30 personas valoran 3 anuncios distintos (cada persona ve los 3). ¿Hay diferencias en la valoración media?',8,'Tres o más medidas de las <b>mismas</b> personas → ANOVA de medidas repetidas.'],
+ ['¿El método de pago preferido (tarjeta, efectivo, Bizum) depende de la franja de edad (3 franjas)?',6,'Dos variables <b>cualitativas</b> con varias categorías, ¿están relacionadas? → χ² de independencia.'],
+ ['La web A convierte 33 de 150 visitas y la web B 51 de 150. ¿Convierten igual?',5,'Dos grupos y una <b>proporción</b> en cada uno → z de dos proporciones (o χ² de una tabla 2×2, que da lo mismo).'],
+ ['Tiempo de entrega de 30 pedidos del almacén Norte y 30 del almacén Sur. ¿El Sur es más rápido?',3,'Dos grupos de pedidos distintos, una media (horas) → t independientes.'],
+ ['Un fabricante dice que sus baterías duran 400 h de media, con σ = 30 h (conocida). 25 baterías duran de media 370 h.',1,'Una media frente a un valor, y la desviación de la <b>población</b> σ es conocida → z de una media.'],
+ ['Los mismos 40 clientes puntúan su satisfacción antes y después de cambiar el envase.',4,'Mismos clientes, dos momentos → pareadas.'],
+ ['Se compara el ticket medio en Barcelona, Madrid y Valencia (clientes distintos en cada ciudad).',7,'Tres grupos independientes, una media → ANOVA de un factor.'],
+ ['El 25 % de los visitantes hacían clic antes. Tras rediseñar la web, 185 de 800 visitantes hacen clic. ¿Ha bajado el porcentaje?',2,'Un grupo, un porcentaje comparado con un valor (25 %) → z de una proporción.'],
+ ['¿El tipo de cliente (nuevo / habitual) está asociado a la promoción preferida (4 promociones)?',6,'Dos variables cualitativas → χ² de independencia.'],
+ ['Se mide el tiempo medio en la web (min) de 200 usuarios. ¿Es diferente de 8 minutos?',0,'Una media frente a un número, sin σ poblacional → t de una muestra.']
+];
+let pqOrder=shuffle(PQ.map((_,i)=>i)),pqPos=0;
+function drawPQ(){
+  if(pqPos>=pqOrder.length){pqOrder=shuffle(pqOrder);pqPos=0}
+  const [txt,a,w]=PQ[pqOrder[pqPos]];
+  const c=$('#pq');c.innerHTML=`<span class="tag">Caso ${pqPos+1} de ${PQ.length}</span><p class="enun" style="margin:.5rem 0 0">${txt}</p>`;
+  const holder=document.createElement('div');c.appendChild(holder);
+  const st={q:'¿Qué prueba usas?',o:TESTS,a,w};
+  const d=stepQ(holder,st,()=>{const r=document.createElement('div');r.className='row';r.innerHTML='<button class="btn">Siguiente caso →</button>';c.appendChild(r);r.querySelector('button').onclick=()=>{pqPos++;drawPQ()}},'prueba');
+  d.querySelector('.opts').classList.add('grid-q');d.style.borderTop='0';
+}
+
+/* ============ 3 · JAMOVI ============ */
+const DEC_NOTE='Recuerda: en la prueba principal, p &lt; 0,05 → se rechaza H₀.';
+const EX=[
+{id:'e1',t:'Una muestra · espera en caja',tipo:'Una muestra',
+ en:'Un supermercado afirma que el tiempo medio de espera en caja es de <b>5 minutos</b>. Se mide la espera de 36 clientes al azar. α = 0,05.',
+ tb:()=>jam('Descriptivas',['','Temps_espera'],[['N','36'],['Media','5.62'],['IC 95% de la media, límite inferior','5.12'],['IC 95% de la media, límite superior','6.12'],['Desviación típica','1.48']])+
+    jam('Prueba T para una muestra',['','','Estadístico','gl','p','Diferencia de medias'],[['Temps_espera','T de Student','2.51','35.0','.017','0.620']],'Hₐ μ ≠ 5'),
+ st:[
+  {q:'¿Qué tipo de contraste es?',o:['Una muestra: un grupo frente a un valor fijo (5 min)','Dos muestras independientes','Muestras pareadas','ANOVA'],a:0,w:'Hay un solo grupo (36 clientes) y se compara su media con un número del enunciado.'},
+  {q:'¿Qué hipótesis son correctas?',o:['H₀: μ = 5 · H₁: μ ≠ 5','H₀: x̄ = 5,62 · H₁: x̄ ≠ 5,62','H₀: μ ≠ 5 · H₁: μ = 5','H₀: μ = 5 · H₁: μ &gt; 5'],a:0,w:'H₀ lleva el =, se escribe con μ (no x̄) y la nota <i>Hₐ μ ≠ 5</i> dice que es bilateral.'},
+  {q:'Con α = 0,05, ¿qué decides?',o:['p = 0,017 &lt; 0,05 → se rechaza H₀','p = 0,017 &lt; 0,05 → no se rechaza H₀','t = 2,51 &gt; 0,05 → se rechaza H₀','Hace falta la tabla normal para decidir'],a:0,w:'Se compara la columna <b>p</b> (0,017) con α (0,05). Como es menor, se rechaza H₀. El estadístico t no se compara con α.'},
+  {q:'¿El intervalo de confianza (5,12 ; 6,12) lleva a la misma conclusión?',o:['Sí: no contiene el 5, así que se rechaza H₀','No: el IC contiene el 5','El IC no sirve para contrastar hipótesis'],a:0,w:'El 5 queda fuera del IC 95 %, así que la media real no parece ser 5. IC y p-valor coinciden en un contraste bilateral.'},
+  {q:'¿Y si α fuera 0,01?',o:['0,017 &gt; 0,01 → no se rechaza H₀','Se rechaza igual, porque t es grande','Se acepta H₁ sin más'],a:0,w:'Con un α más exigente (0,01), p = 0,017 ya no es menor, así que no se rechaza H₀. La decisión depende del α.'},
+  {q:'¿Qué conclusión escribirías?',o:['Como p = 0,017 &lt; 0,05, rechazamos H₀: hay evidencia significativa de que la espera media es distinta de 5 min (en la muestra, mayor: 5,62 min).','Como p = 0,017, aceptamos H₀: la espera es de 5 minutos.','La espera media es exactamente 5,62 minutos para todos los clientes.'],a:0,w:'Cita el p-valor, di “rechazamos H₀” y traduce al contexto. La media muestral (5,62) no es la media de todos los clientes.'}
+ ]},
+{id:'e2',t:'Una muestra · ticket medio (no significativo)',tipo:'Una muestra',
+ en:'Una cadena dice que su ticket medio es de <b>30 €</b>. Se revisan 40 tickets al azar. α = 0,05.',
+ tb:()=>jam('Descriptivas',['','Ticket_€'],[['N','40'],['Media','31.2'],['IC 95% de la media, límite inferior','29.2'],['IC 95% de la media, límite superior','33.2'],['Desviación típica','6.10']])+
+    jam('Prueba T para una muestra',['','','Estadístico','gl','p','Diferencia de medias'],[['Ticket_€','T de Student','1.24','39.0','.221','1.20']],'Hₐ μ ≠ 30'),
+ st:[
+  {q:'¿Hipótesis?',o:['H₀: μ = 30 · H₁: μ ≠ 30','H₀: μ = 31,2 · H₁: μ ≠ 31,2','H₀: μ &gt; 30 · H₁: μ = 30'],a:0,w:'El valor de referencia es 30 € (el del enunciado), no la media de la muestra.'},
+  {q:'Con α = 0,05, ¿qué decides?',o:['p = 0,221 &gt; 0,05 → no se rechaza H₀','p = 0,221 &gt; 0,05 → se rechaza H₀','Como 31,2 ≠ 30, se rechaza H₀'],a:0,w:'p es mayor que α, así que no hay evidencia suficiente. Que 31,2 sea distinto de 30 en la muestra puede deberse al azar.'},
+  {q:'¿El IC (29,2 ; 33,2) contiene el 30?',o:['Sí, así que es coherente con no rechazar H₀','No, así que se rechaza H₀'],a:0,w:'El 30 está dentro del IC: es un valor plausible para la media real.'},
+  {q:'¿Qué conclusión es correcta?',o:['No hay evidencia suficiente para afirmar que el ticket medio sea distinto de 30 € (p = 0,221).','Queda demostrado que el ticket medio es 30 €.','El ticket medio es mayor que 30 € porque 31,2 &gt; 30.'],a:0,w:'No rechazar H₀ no demuestra que H₀ sea cierta. Se dice “no hay evidencia suficiente”.'}
+ ]},
+{id:'e3',t:'Una proporción · repetición de compra',tipo:'Una muestra (proporción)',
+ en:'Una empresa afirma que el <b>30 %</b> de sus clientes repite compra. En una muestra de 400 clientes, repiten 104. ¿Es la proporción real <b>menor</b>? α = 0,05.',
+ tb:()=>jam('Frecuencias de Repite',['Repite','Recuento','% del Total'],[['No','296','74.0%'],['Sí','104','26.0%']])+
+    jam('Prueba Binomial',['','Nivel','Recuento','Total','Proporción','p'],[['Repite','Sí','104','400','0.260','.044']],'Hₐ es proporción &lt; 0.3'),
+ st:[
+  {q:'¿Qué prueba es?',o:['Una proporción (z / binomial): “104 de 400” frente a un 30 %','t de una muestra','χ² de independencia','t pareada'],a:0,w:'Se cuentan clientes que cumplen algo (sí/no) → proporción. Un grupo frente a un valor (30 %).'},
+  {q:'¿Hipótesis?',o:['H₀: p = 0,30 · H₁: p &lt; 0,30','H₀: p̂ = 0,26 · H₁: p̂ &lt; 0,26','H₀: p = 0,30 · H₁: p ≠ 0,30','H₀: p &lt; 0,30 · H₁: p = 0,30'],a:0,w:'“¿Es menor?” → H₁ con &lt;. Con el parámetro p y el valor de la empresa. La nota de jamovi lo confirma: <i>Hₐ proporción &lt; 0.3</i>.'},
+  {q:'Calcula z a mano: z = (p̂ − p₀) / √(p₀(1−p₀)/n)',o:['z ≈ −1,75','z ≈ −0,04','z ≈ 1,75','z ≈ −3,92'],a:0,w:'p̂ = 104/400 = 0,26. z = (0,26 − 0,30) / √(0,30·0,70/400) = −0,04 / 0,0229 = −1,75. En el denominador va <b>p₀</b>.'},
+  {q:'¿Decisión con α = 0,05?',o:['z = −1,75 &lt; −1,645 (y p = 0,044 &lt; 0,05) → se rechaza H₀','−1,75 &gt; −1,96 → no se rechaza H₀','p = 0,044 → no se rechaza porque es casi 0,05'],a:0,w:'Es unilateral izquierdo: el valor crítico es −1,645, no −1,96. −1,75 cae en la cola de rechazo. 0,044 &lt; 0,05.'},
+  {q:'Conclusión',o:['Hay evidencia significativa (p = 0,044) de que menos del 30 % de los clientes repite compra.','La empresa tiene razón: el 30 % repite.','El 26 % de todos los clientes repite, exactamente.'],a:0,w:'Rechazamos H₀ en la dirección de H₁ (menor).'}
+ ]},
+{id:'e4',t:'Dos muestras · online vs física (Welch)',tipo:'Dos independientes',
+ en:'Se compara el ticket medio de la tienda <b>online</b> y de la tienda <b>física</b>: 25 compras de cada canal, de clientes distintos. α = 0,05.',
+ tb:()=>jam('Descriptivas',['','Canal','N','Media','DT','Shapiro-Wilk p'],[['Ticket_€','Online','25','48.3','12.1','.412'],['','Física','25','41.6','6.9','.655']])+
+    jam('Homogeneidad de varianzas (Levene)',['','F','gl1','gl2','p'],[['Ticket_€','4.92','1','48','.031']])+
+    jam('Prueba t para Muestras Independientes',['','','Estadístico','gl','p'],[['Ticket_€','T de Student','2.41','48.0','.020'],['','t de Welch','2.41','38.1','.021']],'Hₐ μ Online ≠ μ Física'),
+ st:[
+  {q:'¿Tipo de muestras?',o:['Independientes: clientes distintos en cada canal','Pareadas: son compras','Una muestra'],a:0,w:'Personas distintas en cada grupo → independientes.'},
+  {q:'¿Hipótesis?',o:['H₀: μ Online = μ Física · H₁: μ Online ≠ μ Física','H₀: online vende más · H₁: física vende más','H₀: μ Online ≠ μ Física · H₁: iguales'],a:0,w:'H₀ siempre con =. La nota dice ≠ → bilateral.'},
+  {q:'Shapiro-Wilk da p = 0,412 y p = 0,655. ¿Qué significa?',o:['p &gt; 0,05 en los dos → los datos son normales ✔','p &gt; 0,05 → no son normales','Hay diferencia entre canales'],a:0,w:'En los supuestos, p &gt; 0,05 es lo bueno: se cumple la normalidad.'},
+  {q:'Levene da p = 0,031. ¿Qué fila de la prueba t usas?',o:['Welch: p &lt; 0,05 → varianzas distintas','Student: p &lt; 0,05 → varianzas iguales','Da igual, se mira la media'],a:0,w:'Levene p &lt; 0,05 → el supuesto de varianzas iguales NO se cumple → t de Welch.'},
+  {q:'¿Decisión?',o:['Welch p = 0,021 &lt; 0,05 → se rechaza H₀: hay diferencia significativa','No hay gran diferencia, así que no se rechaza','p = 0,021 &gt; 0,05 → no se rechaza'],a:0,w:'“Significativo” no significa “grande”: significa que la diferencia no se explica por azar.'},
+  {q:'Conclusión',o:['Con la t de Welch (Levene p = 0,031), t(38,1) = 2,41, p = 0,021: el ticket medio online (48,3 €) es significativamente mayor que el de tienda física (41,6 €).','Los dos canales tienen el mismo ticket medio.','El online es mejor porque 48,3 &gt; 41,6, sin necesidad de prueba.'],a:0,w:'Di qué prueba usaste y por qué, el p-valor y qué grupo es mayor.'}
+ ]},
+{id:'e5',t:'Dos muestras · email A/B',tipo:'Dos independientes',mine:1,
+ en:'40 clientes reciben al azar el email A (habitual) o el B (personalizado). ¿El email B hace que <b>gasten más</b>? α = 0,05.',
+ tb:()=>jam('Descriptivas',['','Grupo','N','Media','DT','Shapiro-Wilk p'],[['Despesa_€','A','20','59.1','14.4','.966'],['','B','20','63.9','20.2','.132']])+
+    jam('Homogeneidad de varianzas (Levene)',['','F','gl1','gl2','p'],[['Despesa_€','1.28','1','38','.265']])+
+    jam('Prueba t para Muestras Independientes',['','','Estadístico','gl','p','IC 95% inf.','IC 95% sup.'],[['Despesa_€','T de Student','-0.865','38.0','.392','-16.03','6.43'],['','t de Welch','-0.865','34.3','.393','-16.08','6.48']],'Hₐ μ A ≠ μ B. IC de la diferencia A − B.'),
+ st:[
+  {q:'Levene p = 0,265. ¿Qué fila usas?',o:['Student: p &gt; 0,05 → varianzas iguales','Welch: p &gt; 0,05','Ninguna, falta normalidad'],a:0,w:'Levene p &gt; 0,05 → el supuesto se cumple → Student.'},
+  {q:'La pregunta es “¿B gasta MÁS?” (unilateral) y jamovi da p bilateral = 0,392. ¿Qué p usas?',o:['p unilateral = 0,392 / 2 = 0,196','0,392 tal cual','1 − 0,392 = 0,608'],a:0,w:'Si el efecto va en la dirección de H₁ (B &gt; A, y la media de B es mayor), el p unilateral es la mitad del bilateral.'},
+  {q:'¿Decisión?',o:['0,196 &gt; 0,05 → no se rechaza H₀','0,196 &lt; 0,05 → se rechaza H₀','Se rechaza porque B gasta 4,8 € más'],a:0,w:'p &gt; α → no hay evidencia suficiente.'},
+  {q:'El IC 95 % de la diferencia es (−16,03 ; 6,43). ¿Qué indica?',o:['Contiene el 0 → la diferencia real podría ser cero','No contiene el 0 → hay diferencia','El IC es muy estrecho → hay mucha precisión'],a:0,w:'Si el IC de una diferencia contiene el 0, no se puede afirmar que haya diferencia.'},
+  {q:'Conclusión',o:['No hay evidencia suficiente de que el email B aumente el gasto (p = 0,196); la diferencia (63,9 vs 59,1 €) puede deberse al azar.','El email B aumenta el gasto en 4,8 €.','Los dos emails son exactamente iguales.'],a:0,w:'Ni “demuestra que son iguales” ni “B es mejor”: no hay evidencia suficiente.'}
+ ]},
+{id:'e6',t:'Pareadas · formación de comerciales',tipo:'Pareadas',
+ en:'Se forma a 15 comerciales y se miden sus ventas semanales <b>antes y después</b>. α = 0,05.',
+ tb:()=>jam('Descriptivas',['','N','Media','DT'],[['Ventas_antes','15','22.4','4.1'],['Ventas_despues','15','25.1','4.6']])+
+    jam('Prueba t para Muestras Pareadas',['','','','Estadístico','gl','p','Dif. medias','IC 95% inf.','IC 95% sup.'],[['Ventas_despues','Ventas_antes','T de Student','3.18','14.0','.007','2.70','0.88','4.52']],'Hₐ μ Medida 1 − Medida 2 ≠ 0'),
+ st:[
+  {q:'¿Tipo de muestras?',o:['Pareadas: los mismos 15 comerciales medidos dos veces','Independientes: son dos variables','ANOVA: hay dos medias'],a:0,w:'Mismas personas antes y después → pareadas. Se analiza la diferencia de cada comercial.'},
+  {q:'¿Hipótesis?',o:['H₀: μ_d = 0 · H₁: μ_d ≠ 0 (d = después − antes)','H₀: μ_antes ≠ μ_después · H₁: iguales','H₀: d̄ = 2,70'],a:0,w:'En pareadas, H₀ dice que la diferencia media es 0.'},
+  {q:'¿Decisión con α = 0,05?',o:['p = 0,007 &lt; 0,05 → se rechaza H₀','p = 0,007 &gt; 0,05 → no se rechaza','t = 3,18 &gt; 0,05 → se rechaza'],a:0,w:'Columna p (0,007) frente a α.'},
+  {q:'IC 95 % de la diferencia: (0,88 ; 4,52). ¿Qué dice?',o:['No contiene el 0 → la mejora es real: entre 0,88 y 4,52 ventas más por semana','Contiene el 0','Que cada comercial vende 2,70 más'],a:0,w:'Todo el IC es positivo: la formación aumenta las ventas.'},
+  {q:'Si la pregunta fuera “¿AUMENTAN las ventas?”, ¿qué p usarías?',o:['0,007 / 2 = 0,0035 (unilateral)','0,007 × 2','1 − 0,007'],a:0,w:'Unilateral en la dirección del efecto → la mitad del p bilateral. Se rechaza igualmente.'},
+  {q:'Conclusión',o:['La formación aumenta significativamente las ventas: t(14) = 3,18, p = 0,007; mejora media de 2,70 (IC 95 %: 0,88–4,52).','No hay diferencias entre antes y después.','Las ventas suben porque 25,1 &gt; 22,4, sin necesidad de prueba.'],a:0,w:'Formato APA: t(gl) = valor, p = valor.'}
+ ]},
+{id:'e7',t:'ANOVA · tres promociones (Fisher + Tukey)',tipo:'ANOVA',
+ en:'Se prueban 3 promociones (Descuento, 2x1, Regalo) en 60 tiendas distintas, 20 tiendas cada una. Ventas semanales en miles de €. α = 0,05.',
+ tb:()=>jam('Descriptivas',['Promoción','N','Media','DT','Shapiro-Wilk p'],[['Descuento','20','52.1','8.4','.531'],['2x1','20','60.8','9.1','.287'],['Regalo','20','53.5','7.9','.664']])+
+    jam('Homogeneidad de varianzas (Levene)',['','F','gl1','gl2','p'],[['Ventas','0.74','2','57','.480']])+
+    jam('ANOVA de un factor',['','','F','gl1','gl2','p'],[['Ventas','t de Welch','5.51','2','37.9','.008'],['','Fisher','6.07','2','57','.004']])+
+    jam('Post hoc de Tukey – Ventas',['','','Dif. de medias','p'],[['Descuento','2x1','-8.70','.006'],['Descuento','Regalo','-1.40','.861'],['2x1','Regalo','7.30','.023']]),
+ st:[
+  {q:'¿Hipótesis?',o:['H₀: μ Desc = μ 2x1 = μ Regalo · H₁: al menos una media es distinta','H₀: todas distintas · H₁: todas iguales','H₁: las tres medias son distintas entre sí'],a:0,w:'En ANOVA, H₁ es “al menos una” distinta, no “todas”.'},
+  {q:'Levene p = 0,480. ¿Qué fila del ANOVA usas?',o:['Fisher: p &gt; 0,05 → varianzas iguales','Welch: siempre se usa Welch','Welch: p &gt; 0,05'],a:0,w:'Levene p &gt; 0,05 → se cumple → ANOVA clásico (Fisher) y post hoc de Tukey.'},
+  {q:'¿Decisión?',o:['F(2, 57) = 6,07, p = 0,004 &lt; 0,05 → se rechaza H₀: hay diferencias','p = 0,004 → no hay diferencias','F = 6,07 &gt; 0,05 → se rechaza'],a:0,w:'Columna p de la fila Fisher frente a α.'},
+  {q:'Según el post hoc, ¿qué parejas son distintas?',o:['Descuento–2x1 (p = 0,006) y 2x1–Regalo (p = 0,023)','Descuento–Regalo y 2x1–Regalo','Las tres parejas','Ninguna'],a:0,w:'Solo las filas con p &lt; 0,05. Descuento–Regalo tiene p = 0,861 → no difieren.'},
+  {q:'¿Qué recomiendas?',o:['El 2x1: media más alta (60,8) y significativamente mejor que las otras dos','Cualquiera, son iguales','El Regalo, porque no difiere del Descuento'],a:0,w:'Justifica con la media y con los p del post hoc.'}
+ ]},
+{id:'e8',t:'ANOVA · canales (Welch + Games-Howell)',tipo:'ANOVA',mine:1,
+ en:'160 consumidores ven un solo canal (Display, Email, Redes sociales, TV) y puntúan su intención de compra (1–10). α = 0,05.',
+ tb:()=>jam('Descriptivas',['Canal','N','Media','DT','Shapiro-Wilk p'],[['Display','40','5.54','1.99','.760'],['Email','40','6.14','1.01','.265'],['Redes sociales','40','6.85','1.65','.638'],['TV','40','5.95','1.06','.737']])+
+    jam('Homogeneidad de varianzas (Levene)',['','F','gl1','gl2','p'],[['Intención','6.73','3','156','&lt;.001']])+
+    jam('ANOVA de un factor',['','','F','gl1','gl2','p'],[['Intención','t de Welch','4.02','3','84.2','.010'],['','Fisher','5.42','3','156','.001']])+
+    jam('Post hoc de Games-Howell',['','','Dif. de medias','p'],[['Display','Email','-0.603','.330'],['Display','Redes sociales','-1.310','.011'],['Display','TV','-0.408','.666'],['Email','Redes sociales','-0.708','.107'],['Email','TV','0.195','.835'],['Redes sociales','TV','0.902','.025']]),
+ st:[
+  {q:'Levene p &lt; 0,001. ¿Qué ANOVA y qué post hoc?',o:['Welch + Games-Howell','Fisher + Tukey','Fisher + Games-Howell'],a:0,w:'Varianzas distintas → Welch, y su post hoc es Games-Howell.'},
+  {q:'¿Decisión?',o:['Welch F(3; 84,2) = 4,02, p = 0,010 &lt; 0,05 → hay diferencias','Fisher p = 0,001 → hay diferencias (es la que vale)','p = 0,010 &gt; 0,05 → no hay diferencias'],a:0,w:'Aunque Fisher también salga significativo, la fila que toca es Welch.'},
+  {q:'¿Qué canal difiere de cuáles?',o:['Redes sociales &gt; Display (p = 0,011) y &gt; TV (p = 0,025)','Redes sociales es mejor que los otros tres','Email difiere de todos'],a:0,w:'Redes–Email tiene p = 0,107 → no se puede decir que Redes supere a Email.'},
+  {q:'¿Qué recomiendas?',o:['Invertir en Redes sociales, sabiendo que no se ha demostrado que supere a Email','Invertir en TV','No invertir: no hay diferencias'],a:0,w:'Redes tiene la media más alta y supera a Display y TV; frente a Email la diferencia no es significativa.'}
+ ]},
+{id:'e9',t:'ANOVA medidas repetidas · envases',tipo:'ANOVA medidas repetidas',mine:1,
+ en:'50 consumidores valoran el atractivo (1–10) de los envases A, B y C. Cada persona valora los tres. α = 0,05.',
+ tb:()=>jam('Descriptivas',['','N','Media','DT'],[['ENVASE_A','50','5.90','1.20'],['ENVASE_B','50','6.78','1.27'],['ENVASE_C','50','6.75','1.27']])+
+    jam('Pruebas de Esfericidad',['','W de Mauchly','p'],[['Envase','0.964','.415']])+
+    jam('Efectos Dentro de los Sujetos',['','Corrección','SC','gl','MC','F','p','η²p'],[['Envase','Ninguno','24.8','2','12.42','13.1','&lt;.001','0.211'],['Residual','Ninguno','92.7','98','0.946','','','']])+
+    jam('Comparaciones Post Hoc (Bonferroni)',['','','Dif. de medias','p'],[['A','B','-0.874','&lt;.001'],['A','C','-0.852','&lt;.001'],['B','C','0.022','1.000']]),
+ st:[
+  {q:'¿Por qué es de medidas repetidas y no de un factor normal?',o:['Las mismas 50 personas valoran los tres envases','Porque hay 3 envases','Porque la escala es de 1 a 10'],a:0,w:'Las tres valoraciones de una persona no son independientes.'},
+  {q:'Mauchly p = 0,415. ¿Qué significa?',o:['p &gt; 0,05 → se cumple la esfericidad → usar la fila “Ninguno”','p &gt; 0,05 → no se cumple → Greenhouse-Geisser','Que no hay diferencias'],a:0,w:'Mauchly es un supuesto: p &gt; 0,05 es lo bueno.'},
+  {q:'Comprueba la F: MC = SC/gl y F = MC_envase / MC_residual',o:['12,42 / 0,946 ≈ 13,1','24,8 / 92,7 ≈ 0,27','24,8 / 2 ≈ 12,4'],a:0,w:'MC_envase = 24,8/2 = 12,42; MC_res = 92,7/98 = 0,946; F = 13,1.'},
+  {q:'η²p = 0,211. ¿Cómo es el efecto?',o:['Grande (≥ 0,14)','Pequeño','Mediano'],a:0,w:'Referencias: 0,01 pequeño, 0,06 mediano, 0,14 grande.'},
+  {q:'Conclusión',o:['Hay diferencias (F(2, 98) = 13,1, p &lt; 0,001): B y C son más atractivos que A y no difieren entre sí. Se descarta A.','Los tres envases son distintos entre sí.','No hay diferencias entre envases.'],a:0,w:'B–C tiene p = 1,000 → iguales.'}
+ ]},
+{id:'e10',t:'χ² · tipo de cliente × promoción',tipo:'χ²',mine:1,
+ en:'300 clientes (150 nuevos, 150 habituales) eligen su promoción preferida. ¿Están relacionadas las dos variables? α = 0,05.',
+ tb:()=>jam('Tabla de contingencia (Observado / Esperado)',['Tipo','','2x1','Descuento','Envío gratis','Regalo','Total'],[['Habitual','Observado','55','30','35','30','150'],['','Esperado','40.0','42.5','42.5','25.0','150'],['Nuevo','Observado','25','55','50','20','150'],['','Esperado','40.0','42.5','42.5','25.0','150']])+
+    jam('Pruebas de χ²',['','Valor','gl','p'],[['χ²','23.3','3','&lt;.001'],['N','300','','']])+
+    jam('Nominal',['','Valor'],[['V de Cramer','0.278']]),
+ st:[
+  {q:'¿Hipótesis?',o:['H₀: tipo de cliente y promoción son independientes · H₁: están asociados','H₀: las medias son iguales','H₀: hay asociación · H₁: no hay'],a:0,w:'El χ² de independencia: H₀ = no hay relación.'},
+  {q:'¿Se cumple la condición del χ²?',o:['Sí: todas las frecuencias esperadas son ≥ 5 (la menor es 25)','No: hay observados menores que 30','Hay que mirar Levene'],a:0,w:'La condición es sobre los ESPERADOS: todos ≥ 5.'},
+  {q:'¿De dónde sale el esperado 40,0 de la casilla Habitual–2x1?',o:['150 · 80 / 300 = 40','55 − 15 = 40','300 / 4 = 75'],a:0,w:'E = total fila · total columna / N = 150 · 80 / 300.'},
+  {q:'gl y decisión',o:['gl = (2−1)(4−1) = 3; p &lt; 0,001 → se rechaza H₀: hay asociación','gl = 8; no se rechaza','gl = 3; p &gt; 0,05'],a:0,w:'gl = (filas − 1)(columnas − 1).'},
+  {q:'V de Cramer = 0,278. ¿Cómo es la asociación?',o:['Débil-moderada: es real, pero no muy fuerte','Muy fuerte','Nula'],a:0,w:'V va de 0 a 1: ~0,1 débil, ~0,3 moderada, ≥ 0,5 fuerte.'}
+ ]},
+{id:'e11',t:'Dos proporciones · página A/B',tipo:'Dos proporciones',mine:1,
+ en:'300 visitantes ven al azar la página A o la B (150 cada una). Compran 33 con A y 51 con B. ¿La tasa de compra es distinta?',
+ tb:()=>jam('Tabla de contingencia',['Página','No','Sí','Total'],[['A','117','33','150'],['B','99','51','150'],['Total','216','84','300']])+
+    jam('Pruebas de χ²',['','Valor','gl','p'],[['χ²','5.36','1','.021'],['Prueba z diferencia de 2 proporciones','2.31','','.021'],['N','300','','']]),
+ st:[
+  {q:'¿Hipótesis?',o:['H₀: p_A = p_B · H₁: p_A ≠ p_B','H₀: μ_A = μ_B','H₀: p̂_A = 0,22'],a:0,w:'Dos proporciones de compra.'},
+  {q:'¿Decisión con α = 0,05 y con α = 0,01?',o:['Al 5 % se rechaza (0,021 &lt; 0,05); al 1 % no (0,021 &gt; 0,01)','Se rechaza en los dos','No se rechaza en ninguno'],a:0,w:'La misma p puede ser significativa a un nivel y no a otro.'},
+  {q:'¿Por qué χ² y z dan el mismo p?',o:['En una tabla 2×2, χ² = z² (2,31² ≈ 5,36)','Es casualidad','Porque n = 300'],a:0,w:'Son la misma prueba en una tabla 2×2.'},
+  {q:'¿Se puede decir que la página B CAUSA más compras?',o:['Sí: la asignación fue aleatoria (experimento)','No, nunca se puede hablar de causa','Solo si p &lt; 0,001'],a:0,w:'Con asignación aleatoria es un experimento y se puede atribuir el efecto al factor. En un estudio observacional solo habría asociación.'}
+ ]},
+{id:'e12',t:'¡Trampa! Valor de prueba mal puesto',tipo:'Una muestra',mine:1,
+ en:'Una empresa dice que el importe medio de compra es de <b>50 €</b>. Muestra de 50 compras. Alguien hace este análisis en jamovi:',
+ tb:()=>jam('Descriptivas',['','Importe_€'],[['N','50'],['Media','53.0'],['IC 95% de la media, límite inferior','51.5'],['IC 95% de la media, límite superior','54.5'],['Desviación típica','5.38']])+
+    jam('Prueba T para una muestra',['','','Estadístico','gl','p'],[['Importe_€','T de Student','69.7','49.0','&lt;.001']],'Hₐ μ ≠ 0'),
+ st:[
+  {q:'¿Qué está mal en este análisis?',o:['Contrasta contra μ = 0, no contra 50: falta poner 50 en “Valor de prueba”','Debería usar Welch','Debería ser un ANOVA','Nada, está bien'],a:0,w:'La nota dice <i>Hₐ μ ≠ 0</i>. Mira siempre la nota: tiene que salir tu μ₀.'},
+  {q:'Calcula el t correcto: t = (x̄ − μ₀) / (s/√n)',o:['t = (53 − 50) / (5,38/√50) ≈ 3,94','t = 69,7','t = 53 / 5,38 ≈ 9,85'],a:0,w:'s/√n = 5,38/7,07 = 0,761; t = 3/0,761 = 3,94. Con gl = 49, el crítico bilateral es 2,01 → se rechaza H₀.'},
+  {q:'Sin hacer cuentas, ¿qué dice el IC (51,5 ; 54,5)?',o:['50 queda fuera → el importe medio es distinto de 50 €','50 está dentro','No sirve'],a:0,w:'El IC confirma la conclusión: se rechaza H₀: μ = 50.'}
+ ]}
+];
+let exIdx=store.get('jamovi-ex',0);
+function drawExList(){
+  $('#exlist').innerHTML=EX.map((e,i)=>`<button class="chip ${S.done[e.id]?'done':''}" aria-current="${i===exIdx}" data-i="${i}">${i+1}. ${e.t}</button>`).join('');
+  $('#exlist').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{exIdx=+b.dataset.i;store.set('jamovi-ex',exIdx);drawExList();drawEx()});
+}
+function drawEx(){
+  const e=EX[exIdx];const c=$('#ex');let okN=0;
+  c.innerHTML=`<span class="tag">${e.tipo}</span><h2 style="margin-top:.4rem">${e.t}</h2><p class="enun">${e.en}</p>${e.tb()}`;
+  const host=document.createElement('div');c.appendChild(host);
+  let k=0;
+  const next=()=>{
+    if(k>=e.st.length){
+      S.done[e.id]=1;store.set('jamovi-score',S);drawExList();
+      const f=document.createElement('div');f.className='final';
+      f.innerHTML=`<b>Ejercicio terminado: ${okN} de ${e.st.length} a la primera.</b>${okN<e.st.length?'<br><span class="small">Repítelo dentro de un rato: las opciones cambian de orden.</span>':''}`;
+      host.appendChild(f);
+      const r=document.createElement('div');r.className='row';
+      r.innerHTML=`<button class="btn ghost" id="again">Repetir</button>${exIdx<EX.length-1?'<button class="btn" id="nx">Siguiente ejercicio →</button>':''}`;
+      host.appendChild(r);
+      $('#again').onclick=drawEx; if($('#nx'))$('#nx').onclick=()=>{exIdx++;store.set('jamovi-ex',exIdx);drawExList();drawEx();window.scrollTo({top:0})};
+      return;
+    }
+    const st=e.st[k];st.q=st.q.replace(/^(Paso \d+ · )?/,'');
+    const stShown=Object.assign({},st,{q:`<small>Paso ${k+1} de ${e.st.length} · </small>${st.q}`});
+    stepQ(host,stShown,ok=>{if(ok)okN++;k++;
+      const r=document.createElement('div');r.className='row';r.innerHTML='<button class="btn">Continuar</button>';host.appendChild(r);
+      r.querySelector('button').onclick=()=>{r.remove();next()};
+    },'jamovi');
+  };
+  next();
+}
+
+/* ============ 4 · CALCULADORA ============ */
+const near=(v,t,tol)=>Math.abs(v-t)<=tol;
+const CALC=[
+ {id:'zp',t:'z de una proporción',gen(){
+   const n=pick([200,300,400,500,600,800]),p0=pick([0.2,0.25,0.3,0.4,0.5]);const dir=pick(['<','>','≠']);
+   let ph=p0+(dir==='<'?-1:dir==='>'?1:pick([-1,1]))*rnd(0.01,0.07);const x=Math.round(ph*n);ph=x/n;
+   const z=(ph-p0)/Math.sqrt(p0*(1-p0)/n);const crit=dir==='≠'?1.96:1.645;
+   const rej=dir==='<'?z<-crit:dir==='>'?z>crit:Math.abs(z)>crit;
+   const pv=dir==='<'?Phi(z):dir==='>'?1-Phi(z):2*(1-Phi(Math.abs(z)));
+   const word=dir==='<'?'menor que':dir==='>'?'mayor que':'distinta de';
+   return {data:`Se afirma que el ${fmt(p0*100,0)} % de los clientes cumple una condición. En una muestra de n = ${n}, la cumplen ${x}. ¿Es la proporción real ${word} ${fmt(p0*100,0)} %? α = 0,05.`,
+    fields:[{k:'ph',l:'p̂ =',v:ph,tol:0.006},{k:'z',l:'z =',v:z,tol:0.03},{k:'d',l:'Decisión',sel:['Se rechaza H₀','No se rechaza H₀'],v:rej?0:1}],
+    sol:`H₀: p = ${fmt(p0)} · H₁: p ${dir} ${fmt(p0)}<br>p̂ = ${x}/${n} = <b>${fmt(ph,3)}</b><br>EE = √(${fmt(p0)}·${fmt(1-p0)}/${n}) = ${fmt(Math.sqrt(p0*(1-p0)/n),4)}<br>z = (${fmt(ph,3)} − ${fmt(p0)}) / ${fmt(Math.sqrt(p0*(1-p0)/n),4)} = <b>${fmt(z)}</b><br>Valor crítico: ${dir==='≠'?'±1,96':dir==='<'?'−1,645':'+1,645'} → ${rej?'<b>se rechaza H₀</b>':'<b>no se rechaza H₀</b>'}<br>p-valor ≈ ${fmt(pv,4)} ${pv<0.05?'&lt;':'&gt;'} 0,05`}}},
+ {id:'tm',t:'t de una media',gen(){
+   const n=pick([16,20,25,30,36,49]),mu0=pick([20,40,50,60,100]),s=+(mu0*rnd(0.08,0.2)).toFixed(1);const dir=pick(['≠','>','<']);
+   const se=s/Math.sqrt(n);let xb=mu0+(dir==='<'?-1:dir==='>'?1:pick([-1,1]))*se*rnd(0.6,3.2);xb=+xb.toFixed(1);
+   const t=(xb-mu0)/(s/Math.sqrt(n));const df=n-1;const crit=dir==='≠'?TC2[df]:TC1[df];
+   const rej=dir==='<'?t<-crit:dir==='>'?t>crit:Math.abs(t)>crit;
+   const word=dir==='<'?'menor que':dir==='>'?'mayor que':'distinta de';
+   return {data:`Se afirma que la media es ${mu0}. Muestra: n = ${n}, x̄ = ${fmt(xb,1)}, s = ${fmt(s,1)}. ¿Es la media ${word} ${mu0}? α = 0,05.<br>Valor crítico t con gl = ${df}: ${dir==='≠'?'±':dir==='<'?'−':'+'}${fmt(crit,3)}`,
+    fields:[{k:'se',l:'EE = s/√n =',v:s/Math.sqrt(n),tol:0.02},{k:'t',l:'t =',v:t,tol:0.03},{k:'gl',l:'gl =',v:df,tol:0},{k:'d',l:'Decisión',sel:['Se rechaza H₀','No se rechaza H₀'],v:rej?0:1}],
+    sol:`H₀: μ = ${mu0} · H₁: μ ${dir} ${mu0}<br>EE = ${fmt(s,1)}/√${n} = <b>${fmt(s/Math.sqrt(n),3)}</b><br>t = (${fmt(xb,1)} − ${mu0}) / ${fmt(s/Math.sqrt(n),3)} = <b>${fmt(t)}</b>, gl = ${df}<br>Crítico ${dir==='≠'?'±':dir==='<'?'−':'+'}${fmt(crit,3)} → ${rej?'<b>se rechaza H₀</b>':'<b>no se rechaza H₀</b>'}`}}},
+ {id:'icm',t:'IC de una media',gen(){
+   const n=pick([16,25,30,36,40,50]),xb=+rnd(20,120).toFixed(1),s=+(xb*rnd(0.08,0.25)).toFixed(1);const df=n-1,tc=TC2[df];const m=tc*s/Math.sqrt(n);
+   return {data:`n = ${n}, x̄ = ${fmt(xb,1)}, s = ${fmt(s,1)}. Calcula el IC del 95 % para la media (usa t con gl = ${df}: ${fmt(tc,3)}).`,
+    fields:[{k:'m',l:'Margen de error =',v:m,tol:0.05},{k:'lo',l:'Límite inferior =',v:xb-m,tol:0.06},{k:'hi',l:'Límite superior =',v:xb+m,tol:0.06}],
+    sol:`EE = ${fmt(s,1)}/√${n} = ${fmt(s/Math.sqrt(n),3)}<br>Margen = ${fmt(tc,3)} · ${fmt(s/Math.sqrt(n),3)} = <b>${fmt(m)}</b><br>IC 95 % = ${fmt(xb,1)} ± ${fmt(m)} = <b>(${fmt(xb-m)} ; ${fmt(xb+m)})</b><br>Interpretación: con un 95 % de confianza, la media de la población está entre ${fmt(xb-m)} y ${fmt(xb+m)}.`}}},
+ {id:'icp',t:'IC de una proporción',gen(){
+   const n=pick([200,250,400,500,800,1000]);const x=Math.round(n*rnd(0.15,0.7));const p=x/n;const conf=pick([90,95,99]);const zc={90:1.645,95:1.96,99:2.576}[conf];const m=zc*Math.sqrt(p*(1-p)/n);
+   return {data:`En una muestra de ${n}, ${x} cumplen la condición. Calcula el IC del ${conf} % para la proporción (z = ${fmt(zc,3)}). Responde en tanto por uno (0,xx).`,
+    fields:[{k:'p',l:'p̂ =',v:p,tol:0.004},{k:'lo',l:'Límite inferior =',v:p-m,tol:0.006},{k:'hi',l:'Límite superior =',v:p+m,tol:0.006}],
+    sol:`p̂ = ${x}/${n} = <b>${fmt(p,3)}</b><br>EE = √(${fmt(p,3)}·${fmt(1-p,3)}/${n}) = ${fmt(Math.sqrt(p*(1-p)/n),4)}<br>Margen = ${fmt(zc,3)} · ${fmt(Math.sqrt(p*(1-p)/n),4)} = ${fmt(m,4)}<br>IC = <b>(${fmt(p-m,3)} ; ${fmt(p+m,3)})</b> → entre el ${fmt((p-m)*100,1)} % y el ${fmt((p+m)*100,1)} %.<br>En el IC se usa <b>p̂</b>; en el contraste, <b>p₀</b>.`}}},
+ {id:'anova',t:'Tabla ANOVA',gen(){
+   const k=pick([3,4]),ng=pick([8,10,12,15,20]);const N=k*ng;const df1=k-1,df2=N-k;
+   const scd=Math.round(rnd(3,9)*df2);const F0=rnd(0.8,7);const sce=Math.round(F0*df1*scd/df2);
+   const mce=sce/df1,mcd=scd/df2,F=mce/mcd;const fc=FC[df1][df2];const rej=F>fc;
+   return {data:`${k} grupos de ${ng} observaciones (N = ${N}). SC entre = ${sce}, SC dentro = ${scd}. Completa la tabla. F crítica (${df1}; ${df2}; 0,05) = ${fmt(fc)}.`,
+    fields:[{k:'g1',l:'gl entre =',v:df1,tol:0},{k:'g2',l:'gl dentro =',v:df2,tol:0},{k:'mce',l:'MC entre =',v:mce,tol:0.05},{k:'mcd',l:'MC dentro =',v:mcd,tol:0.02},{k:'F',l:'F =',v:F,tol:0.03},{k:'eta',l:'η² =',v:sce/(sce+scd),tol:0.006},{k:'d',l:'Decisión',sel:['Se rechaza H₀ (hay diferencias)','No se rechaza H₀'],v:rej?0:1}],
+    sol:`gl entre = k − 1 = <b>${df1}</b>; gl dentro = N − k = <b>${df2}</b><br>MC entre = ${sce}/${df1} = <b>${fmt(mce)}</b>; MC dentro = ${scd}/${df2} = <b>${fmt(mcd)}</b><br>F = ${fmt(mce)}/${fmt(mcd)} = <b>${fmt(F)}</b> ${rej?'&gt;':'&lt;'} ${fmt(fc)} → ${rej?'<b>se rechaza H₀</b> → mirar el post hoc':'<b>no se rechaza H₀</b>'}<br>η² = ${sce}/${sce+scd} = <b>${fmt(sce/(sce+scd),3)}</b> (${sce/(sce+scd)>=0.14?'efecto grande':sce/(sce+scd)>=0.06?'efecto mediano':'efecto pequeño'})`}}},
+ {id:'chi',t:'χ²: frecuencia esperada',gen(){
+   const a=Math.round(rnd(20,80)),b=Math.round(rnd(20,80)),c=Math.round(rnd(20,80)),d=Math.round(rnd(20,80));const N=a+b+c+d;
+   const E=(a+b)*(a+c)/N;const chi=[[a,a+b,a+c],[b,a+b,b+d],[c,c+d,a+c],[d,c+d,b+d]].reduce((s,[o,r,col])=>{const e=r*col/N;return s+(o-e)**2/e},0);
+   return {data:`Tabla observada (2×2):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sí&nbsp;&nbsp;&nbsp;No<br>Grupo 1: ${a} &nbsp; ${b}<br>Grupo 2: ${c} &nbsp; ${d}<br>Calcula la frecuencia esperada de Grupo 1 – Sí, el χ² y decide (χ² crítico gl = 1: 3,84).`,
+    fields:[{k:'E',l:'E (Grupo 1 – Sí) =',v:E,tol:0.06},{k:'gl',l:'gl =',v:1,tol:0},{k:'chi',l:'χ² =',v:chi,tol:0.08},{k:'d',l:'Decisión',sel:['Se rechaza H₀ (hay asociación)','No se rechaza H₀'],v:chi>3.841?0:1}],
+    sol:`Totales: fila 1 = ${a+b}, columna Sí = ${a+c}, N = ${N}<br>E = ${a+b} · ${a+c} / ${N} = <b>${fmt(E)}</b><br>gl = (2−1)(2−1) = 1<br>χ² = Σ (O − E)²/E sobre las 4 casillas = <b>${fmt(chi)}</b> ${chi>3.841?'&gt;':'&lt;'} 3,84 → ${chi>3.841?'<b>se rechaza H₀</b>: hay asociación':'<b>no se rechaza H₀</b>'}`}}}
+];
+let calcIdx=0,cur=null;
+function drawCalcList(){$('#calclist').innerHTML=CALC.map((c,i)=>`<button class="chip" aria-current="${i===calcIdx}" data-i="${i}">${c.t}</button>`).join('');
+  $('#calclist').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{calcIdx=+b.dataset.i;drawCalcList();newCalc()})}
+function newCalc(){
+  cur=CALC[calcIdx].gen();const c=$('#calc');
+  c.innerHTML=`<span class="tag">${CALC[calcIdx].t}</span><p class="data" style="margin-top:.6rem">${cur.data}</p><form id="cf" autocomplete="off">${
+    cur.fields.map(f=>`<label for="c-${f.k}">${f.l}</label>${f.sel?`<select id="c-${f.k}"><option value="">Elige…</option>${f.sel.map((o,i)=>`<option value="${i}">${o}</option>`).join('')}</select>`:`<input id="c-${f.k}" inputmode="decimal">`}<span class="mark" id="m-${f.k}"></span>`).join('')
+  }<div class="row"><button class="btn" type="submit">Corregir</button><button class="btn ghost" type="button" id="showsol">Ver solución</button><button class="btn ghost" type="button" id="newc">Otro ejercicio</button></div></form><div id="solbox"></div>`;
+  $('#cf').onsubmit=ev=>{ev.preventDefault();let all=true;
+    cur.fields.forEach(f=>{const el=$('#c-'+f.k);const v=f.sel?(el.value===''?NaN:+el.value):num(el.value);const ok=f.sel?v===f.v:(!isNaN(v)&&near(v,f.v,f.tol+1e-9));
+      const m=$('#m-'+f.k);m.className='mark '+(ok?'ok':'ko');m.textContent=ok?'✓':'✗';if(!ok)all=false});
+    if(!cur.counted){tally('calc',all);cur.counted=true}
+    showSol(all)};
+  $('#showsol').onclick=()=>showSol(null);$('#newc').onclick=newCalc;
+}
+function showSol(all){$('#solbox').innerHTML=`<div class="sol">${all===true?'<b>Todo correcto.</b><br>':all===false?'<b>Revisa los ✗.</b> Solución paso a paso:<br>':''}${cur.sol}</div>`}
+
+/* ============ 5 · DEFINICIONES ============ */
+const DQ=[
+ ['¿Qué es el p-valor?',['La probabilidad, suponiendo que H₀ es cierta, de obtener un resultado tan o más extremo que el observado','La probabilidad de que H₀ sea cierta','El nivel de significación que fija el investigador','La probabilidad de que H₁ sea cierta'],'Se calcula suponiendo H₀ cierta. No es la probabilidad de que H₀ sea verdad.'],
+ ['¿Qué es α (nivel de significación)?',['El umbral fijado antes del contraste (p. ej. 0,05) con el que se compara el p-valor; es la probabilidad de error tipo I','El p-valor de la prueba','La probabilidad de no rechazar H₀','El tamaño de la muestra'],'α se fija antes; si p ≤ α se rechaza H₀.'],
+ ['Error tipo I es…',['Rechazar H₀ cuando es cierta','No rechazar H₀ cuando es falsa','Usar la prueba equivocada','Calcular mal el estadístico'],'Su probabilidad es α.'],
+ ['Error tipo II es…',['No rechazar H₀ cuando es falsa','Rechazar H₀ cuando es cierta','Que p sea mayor que 1'],'Su probabilidad es β; potencia = 1 − β.'],
+ ['¿Qué dice normalmente H₀?',['Que no hay diferencias o cambios (lleva el =)','Lo que el investigador quiere demostrar','Que hay diferencias'],'H₁ es lo que se quiere demostrar.'],
+ ['¿Cómo se escriben las hipótesis?',['Con parámetros de la población (μ, p)','Con estadísticos de la muestra (x̄, p̂)','Con el p-valor'],'Las hipótesis hablan de la población.'],
+ ['¿Qué significa un IC del 95 % de (63,6 ; 71,9) para la media?',['Con un 95 % de confianza, la media de la población está entre 63,6 y 71,9','El 95 % de los clientes gasta entre 63,6 y 71,9','La media de la muestra está entre 63,6 y 71,9 con probabilidad 0,95'],'El IC estima la media poblacional, no dónde está cada individuo.'],
+ ['Si pasas de un IC del 95 % a uno del 99 %, el intervalo…',['Se ensancha','Se estrecha','No cambia'],'Más confianza → valor crítico mayor (2,576) → más ancho.'],
+ ['Si el tamaño de la muestra se multiplica por 4, el margen de error…',['Se reduce a la mitad','Se reduce a la cuarta parte','Se duplica'],'El margen depende de 1/√n: √4 = 2.'],
+ ['Shapiro-Wilk da p = 0,30. ¿Qué concluyes?',['Se cumple la normalidad (p &gt; 0,05)','No se cumple la normalidad','Hay diferencias significativas'],'En los supuestos, p &gt; 0,05 es lo bueno.'],
+ ['Levene da p = 0,01. ¿Qué haces?',['Usar Welch (varianzas distintas)','Usar Student (varianzas iguales)','Parar: no se puede hacer la prueba'],'Levene p &lt; 0,05 → no se cumple la homogeneidad → Welch / Games-Howell.'],
+ ['¿Para qué sirve el post hoc en un ANOVA?',['Para saber qué parejas de grupos difieren cuando el ANOVA es significativo','Para comprobar la normalidad','Para calcular la F'],'El ANOVA solo dice que al menos una media es distinta.'],
+ ['¿Qué mide η² en un ANOVA?',['La proporción de la variabilidad explicada por el factor (tamaño del efecto)','El p-valor','La normalidad'],'0,01 pequeño; 0,06 mediano; 0,14 grande.'],
+ ['¿Qué mide la V de Cramer?',['La fuerza de la asociación entre dos variables cualitativas (0 a 1)','La diferencia de medias','La significación del χ²'],'El χ² dice si hay asociación; V dice cuánta.'],
+ ['“La diferencia es estadísticamente significativa” quiere decir…',['Que es poco probable que se deba al azar (p &lt; α)','Que la diferencia es grande','Que H₀ es cierta'],'Significativo ≠ grande.'],
+ ['p = 0,20 con α = 0,05. ¿Qué escribes?',['No hay evidencia suficiente para rechazar H₀','Acepto H₀: queda demostrada','Rechazo H₀'],'Nunca “acepto H₀”.'],
+ ['¿Qué es el estadístico de contraste?',['Un valor (z, t, F, χ²) que mide cuánto se aleja la muestra de lo que dice H₀','La media de la muestra','El nivel de confianza'],'Cuanto más lejos de lo esperado bajo H₀, más evidencia en contra.'],
+ ['¿Qué ventaja tiene un diseño pareado?',['Cada individuo es su propio control: se elimina la variabilidad entre individuos y la prueba es más potente','Necesita más individuos','Permite usar ANOVA'],'Por eso en pareadas se trabaja con las diferencias.'],
+ ['¿Por qué es importante la asignación aleatoria en un experimento?',['Reparte las demás características entre grupos y permite atribuir la diferencia al factor (causalidad)','Para que la muestra sea más grande','Para que el p-valor sea menor'],'En un estudio observacional solo se puede hablar de asociación.'],
+ ['¿Qué condición exige el χ²?',['Todas las frecuencias esperadas ≥ 5','Todas las observadas ≥ 30','Normalidad de los datos'],'Se mira la fila “Esperado”.']
+];
+let dOrder,dPos,dWrong;
+function startDefs(){dOrder=shuffle(DQ.map((_,i)=>i));dPos=0;dWrong=[];drawDef()}
+function drawDef(){
+  const c=$('#defs');
+  if(dPos>=dOrder.length){
+    c.innerHTML=`<h2 style="margin-top:0">Resultado: ${dOrder.length-dWrong.length} de ${dOrder.length}</h2>${dWrong.length?`<p>Repasa estas:</p><table class="plain"><tr><th>Pregunta</th><th>Respuesta correcta</th></tr>${dWrong.map(i=>`<tr><td>${DQ[i][0]}</td><td>${DQ[i][1][0]}</td></tr>`).join('')}</table>`:'<p>Las has acertado todas.</p>'}<div class="row"><button class="btn" id="dre">Empezar otra vez</button></div>`;
+    $('#dre').onclick=startDefs;return}
+  const i=dOrder[dPos];const [q,o,w]=DQ[i];
+  c.innerHTML=`<span class="tag">Pregunta ${dPos+1} de ${dOrder.length}</span>`;
+  const h=document.createElement('div');c.appendChild(h);
+  const d=stepQ(h,{q,o,a:0,w},ok=>{if(!ok)dWrong.push(i);const r=document.createElement('div');r.className='row';r.innerHTML='<button class="btn">Siguiente →</button>';c.appendChild(r);r.querySelector('button').onclick=()=>{dPos++;drawDef()}},'defs');
+  d.style.borderTop='0';
+}
+
+/* ---------- arranque ---------- */
+drawScore();drawExList();drawEx();
+</script>
+
+</body>
+</html>
